@@ -69,4 +69,4 @@ Détail dans [docs/PROTOCOLE.md](docs/PROTOCOLE.md).
 - Protocole d'envoi GIF : [pypixelcolor](https://github.com/lucagoc/pypixelcolor) (lucagoc).
 - Format des tailles et des modèles : application officielle iPixel Color (analyse de l'APK).
 
-Projet non officiel, sans lien avec la marque iPixel.
+Projet non officiel, sans lien avec la marque iPixel. Licence MIT (voir [LICENSE](LICENSE)).
