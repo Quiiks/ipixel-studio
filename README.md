@@ -1,72 +1,74 @@
 # iPixel Studio
 
-Pilotage PC d'un panneau LED Bluetooth **iPixel** (testé sur un Funscreen ACT1033, 64 × 16).
-Interface en tuiles, éditeur de pixel art, import d'image et de GIF, mise en page avant envoi,
-et sauvegarde dans la mémoire du panneau.
+Petit logiciel pour piloter un panneau LED iPixel en Bluetooth depuis le PC.
+L'app du téléphone marche, mais elle est pas pratique pour faire du pixel art. Du coup j'ai fait celle-ci.
 
-## Fonctionnalités
+Testé sur un Funscreen ACT1033 (64 × 16).
 
-- **Dessin** pixel par pixel : crayon, gomme, pot, pipette, palette.
-- **Image** : cadrage (contenir / remplir / étirer), zoom, décalage, rotation, miroir.
-- **GIF animé** : lecture image par image, même cadrage que les images fixes.
-- **Rendu** : mode « Net » pour le pixel art, calage sur pixels entiers, correction gamma.
-- **Mémoire du panneau** : l'image ou le GIF est enregistré dans l'emplacement 1 à 9.
-- **Télécommande** : allumer / éteindre, luminosité, effacer l'écran, horloge.
-- **Journal** intégré pour le diagnostic.
-- Sauvegarde automatique de ton travail (dessin, mise en page, dernier envoi) entre les lancements.
+## Ce que ça fait
 
-## Installation
+- Dessiner pixel par pixel (crayon, gomme, pot, pipette)
+- Mettre une image ou un GIF sur le panneau, et régler le cadrage (zoom, décalage, rotation, miroir)
+- Envoyer un GIF animé
+- Régler le rendu : mode « Net » pour le pixel art, gamma
+- Garder l'image dans la mémoire du panneau (emplacement 1 à 9), pour qu'elle reste après une coupure
+- Allumer / éteindre, luminosité, effacer l'écran, synchro de l'heure
+- Un journal pour voir ce qui se passe si ça bugge
 
-Python 3.10 ou plus, sous Windows 10/11 (WebView2 requis, présent par défaut sur Windows 11).
+## Télécharger (le plus simple)
+
+Va dans l'onglet **Releases** du dépôt et télécharge le `.exe`. Double-clic, c'est tout.
+Pas besoin d'installer Python.
+
+Windows peut afficher « Windows a protégé votre PC ». Clique sur « Informations complémentaires », puis « Exécuter quand même ». C'est normal, l'exe n'est pas signé.
+
+## Lancer depuis le code
+
+Il faut Python 3.10 ou plus.
 
 ```bash
 pip install -r requirements.txt
-```
-
-## Lancer
-
-```bash
 python app/main.py
 ```
 
-## Construire l'exécutable
+## Refaire l'exe soi-même
 
 ```bash
 pip install pyinstaller
 cd app
-pyinstaller --noconfirm --onefile --windowed --name iPixelStudio \
-  --add-data "web;web" --collect-all webview --collect-all bleak \
+pyinstaller --noconfirm --onefile --windowed --name iPixelStudio ^
+  --add-data "web;web" --collect-all webview --collect-all bleak ^
   --collect-submodules winrt --collect-all PIL main.py
 ```
 
-L'exécutable est créé dans `app/dist/`.
+L'exe sort dans `app/dist/`.
 
-## Structure
+## Les fichiers
 
 ```
 app/
   main.py      lance la fenêtre
-  api.py       pont entre l'interface et le Bluetooth
-  ble.py       protocole BLE (connexion, commandes, envoi par blocs)
-  store.py     sauvegarde de l'état (%APPDATA%\iPixelStudio)
-  web/         interface (HTML, CSS, JavaScript)
+  api.py       le lien entre l'interface et le Bluetooth
+  ble.py       le protocole du panneau (connexion, commandes, envoi par blocs)
+  store.py     la sauvegarde de ton travail
+  web/         l'interface (HTML, CSS, JS)
 docs/
-  PROTOCOLE.md ce qui est vérifié et ce qui reste à valider
+  PROTOCOLE.md ce qu'on sait du protocole, et ce qui reste à tester
 ```
 
-## État du projet
+## Ce qui reste à faire
 
-Version de test. Vérifié sur le matériel :
-- connexion BLE, allumer / éteindre, luminosité ;
-- envoi d'un GIF et sauvegarde dans l'emplacement 1 (rallumage du panneau) ;
-- accusés de réception du panneau.
+- Vérifier l'envoi des images fixes dans la mémoire du panneau
+- Pouvoir supprimer un emplacement
+- Choisir quel emplacement s'affiche au démarrage
+- Dithering et palette limitée pour améliorer les dégradés
 
-À valider : envoi d'images fixes en mode canal, suppression d'un emplacement, choix de l'emplacement affiché au démarrage.
-Détail dans [docs/PROTOCOLE.md](docs/PROTOCOLE.md).
+Le détail du protocole est dans [docs/PROTOCOLE.md](docs/PROTOCOLE.md).
 
 ## Crédits
 
-- Protocole d'envoi GIF : [pypixelcolor](https://github.com/lucagoc/pypixelcolor) (lucagoc).
-- Format des tailles et des modèles : application officielle iPixel Color (analyse de l'APK).
+- Le format d'envoi des GIF vient de [pypixelcolor](https://github.com/lucagoc/pypixelcolor) (lucagoc)
+- Les tailles et modèles viennent de l'app officielle iPixel Color (analyse de l'APK)
 
-Projet non officiel, sans lien avec la marque iPixel. Licence MIT (voir [LICENSE](LICENSE)).
+Projet non officiel, pas lié à la marque iPixel.
+Licence MIT, voir [LICENSE](LICENSE).

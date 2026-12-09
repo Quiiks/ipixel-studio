@@ -1,4 +1,4 @@
-"""Pont entre l'interface (JavaScript) et le Bluetooth (Python)."""
+"""Le pont entre l'interface web (JS) et le Bluetooth (ble.py)."""
 import base64
 import collections
 import datetime
@@ -18,7 +18,7 @@ class Api:
         self.panel = ble.Panel(self._log)
         self.name = None
 
-    # ----- journal -----
+    # journal (affiché dans la fenêtre)
     def _log(self, text):
         ts = datetime.datetime.now().strftime("%H:%M:%S")
         self.journal.append(f"[{ts}] {text}")
@@ -27,16 +27,16 @@ class Api:
         return list(self.journal)
 
     def _run(self, what, fn):
-        """Exécute une action BLE et renvoie un dict {ok, lines|result|error}."""
+        """Lance une action BLE et renvoie {ok, lines} ou {ok, error}."""
         try:
             out = fn()
             return {"ok": True, "lines": out if isinstance(out, list) else None}
-        except Exception as exc:  # noqa: BLE001 : toute erreur BLE part vers l'interface
+        except Exception as exc:  # noqa: BLE001 (on attrape tout, l'erreur part vers l'interface)
             msg = str(exc) or exc.__class__.__name__
             self._log(f"ERREUR {what} : {msg}")
             return {"ok": False, "error": msg}
 
-    # ----- démarrage -----
+    # au lancement de l'app
     def get_init(self):
         return {
             "sizes": [list(s) for s in ble.SIZES],
@@ -52,7 +52,7 @@ class Api:
         except OSError as exc:
             return {"ok": False, "error": str(exc)}
 
-    # ----- connexion -----
+    # connexion
     def scan_connect(self):
         def go():
             res = self.panel.connect()
@@ -74,7 +74,7 @@ class Api:
             self._log("Panneau déconnecté.")
         return self._run("déconnexion", go)
 
-    # ----- télécommande -----
+    # boutons de la télécommande
     def _need(self):
         if not self.panel.connected:
             raise RuntimeError("Connecte d'abord le panneau.")
@@ -127,9 +127,9 @@ class Api:
             return lines
         return self._run("diagnostic GATT", go)
 
-    # ----- envoi d'image -----
+    # envoi
     def send_frame(self, b64, w, h, slot=1):
-        """Reçoit les pixels RGB (base64) du cadre final, aux dimensions du panneau."""
+        """Reçoit l'image finale (pixels RGB en base64) et l'envoie."""
         def go():
             self._need()
             rgb = base64.b64decode(b64)
@@ -143,7 +143,7 @@ class Api:
         return self._run("envoi de l'image", go)
 
     def send_animation(self, b64, durations, w, h, slot=1):
-        """Reçoit toutes les images du GIF (RGB, base64), les assemble en GIF au format du panneau et l'envoie."""
+        """Reçoit toutes les frames du GIF, refait un GIF à la taille du panneau et l'envoie."""
         def go():
             self._need()
             n = len(durations)
@@ -151,7 +151,7 @@ class Api:
             size = w * h * 3
             if n == 0 or len(raw) != n * size:
                 raise RuntimeError(f"Animation incohérente : {len(raw)} octets pour {n} image(s) {w}×{h}.")
-            # pypixelcolor : palette adaptative 256 couleurs, boucle infinie, disposition 2
+            # palette 256 couleurs, boucle infinie (comme pypixelcolor)
             frames = [Image.frombytes("RGB", (w, h), raw[i * size:(i + 1) * size])
                       .convert("P", palette=Image.Palette.ADAPTIVE, colors=256) for i in range(n)]
             buf = io.BytesIO()
@@ -166,7 +166,7 @@ class Api:
         return self._run("envoi de l'animation", go)
 
     def save_png(self, b64):
-        """Ouvre la fenêtre d'enregistrement et écrit le PNG du cadre."""
+        """Ouvre la fenêtre 'enregistrer sous' et écrit le PNG."""
         try:
             path = self.window.create_file_dialog(
                 webview.SAVE_DIALOG, save_filename="dessin.png",

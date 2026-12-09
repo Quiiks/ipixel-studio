@@ -1,9 +1,7 @@
-"""Liaison Bluetooth avec le panneau iPixel (protocole décodé de l'APK 3.8.1).
+"""Gère la connexion Bluetooth avec le panneau.
 
-- taille lue dans la publicité BLE (octet 6 des données fabricant) ;
-- commandes : power, luminosité, horloge, effacer, infos matériel ;
-- image envoyée en RGB brut par trames (canal image, type 2, CRC32).
-Non validé sur matériel : le journal garde chaque trame et chaque accusé.
+Le protocole vient de l'APK iPixel Color et de pypixelcolor.
+Le journal montre ce qui part et ce qui revient, utile si ça bugge.
 """
 import asyncio
 import datetime
@@ -19,7 +17,7 @@ MFR_ID = 0x5452
 CHUNK = 244
 FRAME = 4096
 
-# Octet de taille (publicité, index 6) -> (largeur, hauteur). NewConnectAdapter.java (APK 3.8.1).
+# Octet de taille dans la pub BLE -> (largeur, hauteur). Trouvé dans NewConnectAdapter (APK).
 ADV_SIZES = {
     128: (64, 64), 129: (32, 32), 130: (32, 16), 131: (64, 16), 132: (96, 16),
     133: (64, 20), 134: (128, 32), 135: (144, 16), 136: (192, 16), 137: (48, 24),
@@ -29,14 +27,14 @@ ADV_SIZES = {
     154: (256, 64), 155: (320, 64), 156: (384, 64),
 }
 
-# Repli par cid/pid : modèles « Funscreen » ACT1025 / ACT1033 et LED-64*16 (64 × 16).
+# Si l'octet de taille ne marche pas, on regarde cid/pid. Ces modèles font 64 × 16.
 CIDPID_SIZES = {
     ("0007", "01"): (64, 16),
     ("0007", "04"): (64, 16),
     ("0038", "01"): (64, 16),
 }
 
-# Formats proposés (assets/sucai_define.json de l'APK 3.8.1).
+# Liste des formats proposés dans le menu (copiée depuis l'APK).
 SIZES = [
     (16, 16), (24, 24), (32, 16), (32, 32), (48, 16), (48, 24), (64, 16), (64, 20),
     (64, 32), (64, 64), (96, 16), (96, 32), (128, 32), (128, 64), (144, 16), (160, 32),
@@ -46,7 +44,7 @@ SIZES = [
 
 
 def adv_info(adv):
-    """Lit cid/pid et taille dans la publicité BLE, comme l'app officielle."""
+    """Lit cid, pid et taille dans la pub BLE du panneau."""
     data = (getattr(adv, "manufacturer_data", None) or {}).get(MFR_ID)
     if not data:
         return {"raw": None, "size": None, "desc": "pas de donnée fabricant"}
@@ -61,14 +59,14 @@ def adv_info(adv):
             "desc": f"cid {cid}, pid {pid}, octet taille {code}"}
 
 
-WINDOW = 12 * 1024  # pypixelcolor : fenêtres de 12 Ko, un accusé par fenêtre
+WINDOW = 12 * 1024  # taille d'un bloc envoyé (12 Ko), le panneau accuse chaque bloc
 
 
 def _windows(data, dtype, tail, slot):
-    """Envoi d'image ou de GIF, format pypixelcolor (send_image.py).
+    """Découpe l'image ou le GIF en blocs prêts à envoyer.
 
-    Bloc : longueur (2, LE = 2 + taille du bloc) | type (2) | option (1: 00 premier bloc, 02 suivants)
-           | taille totale (4, LE) | CRC32 (4, LE) | tail (1: 02 GIF, 00 image) | slot (1) | données.
+    Format copié de pypixelcolor :
+    longueur (2) | type (2) | option (1) | taille (4) | CRC32 (4) | tail (1) | slot (1) | données
     """
     total = len(data)
     size = total.to_bytes(4, "little")
@@ -91,7 +89,7 @@ def gif_frames(gif, slot=1):
 
 
 class Panel:
-    """Connexion BLE. Les coroutines tournent dans une boucle asyncio à part."""
+    """Connexion BLE. La boucle asyncio tourne dans un thread à part, pour ne pas bloquer la fenêtre."""
 
     def __init__(self, log):
         self.log = log
@@ -103,7 +101,7 @@ class Panel:
         self.notify_uuid = None
         self.name = None
 
-    # --- exécution depuis le thread principal ---
+    # appelé depuis le thread principal (l'interface)
     def call(self, coro, timeout=60):
         return asyncio.run_coroutine_threadsafe(coro, self.loop).result(timeout)
 
@@ -111,7 +109,7 @@ class Panel:
     def connected(self):
         return bool(self.client and self.client.is_connected)
 
-    # --- coroutines ---
+    # les vraies fonctions BLE (async)
     def _on_notify(self, _sender, data):
         self.acks.put_nowait(bytes(data))
 
@@ -187,9 +185,9 @@ class Panel:
             await asyncio.sleep(0.05)
         return lines
 
-    # --- API synchrone ---
+    # fonctions appelées par api.py
     def connect(self):
-        """Cherche et connecte le panneau. Renvoie un dict pour l'interface."""
+        """Cherche le panneau, se connecte, et renvoie un dict pour l'interface."""
         leds = self.call(self._scan(), timeout=30)
         if not leds:
             raise RuntimeError("Aucun panneau LED_BLE trouvé. Vérifie qu'il est allumé "

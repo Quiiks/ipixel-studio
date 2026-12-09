@@ -1,4 +1,4 @@
-"""iPixel Studio : lance la fenêtre de l'application."""
+"""Lance la fenêtre de l'app."""
 import os
 import sys
 
@@ -8,7 +8,7 @@ from api import Api
 
 
 def resource(*parts):
-    """Chemin d'une ressource, aussi bien en script qu'en .exe (PyInstaller)."""
+    """Renvoie le chemin d'un fichier, en script ou dans l'exe."""
     base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
     return os.path.join(base, *parts)
 

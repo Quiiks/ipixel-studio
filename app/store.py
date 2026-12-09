@@ -1,6 +1,7 @@
-"""Sauvegarde de l'état de l'app (dessin, mise en page de l'image, dernier envoi).
+"""Sauvegarde ce que tu fais (dessin, image, dernier envoi).
 
-Fichier : %APPDATA%\\iPixelStudio\\state.json. Écriture atomique : pas de fichier à moitié écrit.
+Le fichier est dans %APPDATA%\\iPixelStudio\\state.json.
+On écrit d'abord dans un .tmp puis on renomme, comme ça pas de fichier cassé si ça coupe au milieu.
 """
 import os
 
@@ -9,7 +10,7 @@ STATE_FILE = os.path.join(APP_DIR, "state.json")
 
 
 def load():
-    """Renvoie le texte JSON sauvegardé, ou None s'il n'y en a pas."""
+    """Renvoie le JSON sauvegardé, ou None si rien n'a encore été sauvé."""
     try:
         with open(STATE_FILE, "r", encoding="utf-8") as f:
             return f.read()
