@@ -1,0 +1,21 @@
+# Builds et caches
+__pycache__/
+*.pyc
+build/
+dist/
+*.spec
+
+# Journaux et fichiers de travail
+*.log
+*.tmp
+
+# Anciens prototypes (remplacés par app/)
+ipixel_pc.py
+ipixel_app.py
+ipixel_facile.py
+ipixel_studio.py
+dump_gatt.py
+scan.py
+
+# Données locales de l'utilisateur (sauvegarde = %APPDATA%\iPixelStudio, hors du dépôt)
+state.json

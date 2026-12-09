@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>iPixel Studio</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">iPixel</span>
+      <span class="sub">LED STUDIO</span>
+    </div>
+    <nav class="crumbs">
+      <button class="crumb" data-go="home">Accueil</button>
+      <span class="sep" id="crumbSep" hidden>›</span>
+      <span class="crumb current" id="crumbCurrent" hidden></span>
+    </nav>
+    <div class="top-actions">
+      <button class="ghost" id="journalBtn">Journal</button>
+      <div class="pill" id="pill"><span class="dot"></span><span id="pillText">Non connecté</span></div>
+      <button class="primary" id="connectBtn">Connecter le panneau</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ACCUEIL -->
+    <section id="view-home" class="view">
+      <div class="hero">
+        <h1>Que veux-tu afficher ?</h1>
+        <p id="homeHint">Connecte ton panneau, puis dessine ou place une image.</p>
+      </div>
+      <div class="tiles">
+        <button class="tile" data-tile="draw">
+          <span class="glyph c-pink">✎</span>
+          <span class="label">Dessin</span>
+          <span class="hint">Pixel par pixel</span>
+        </button>
+        <button class="tile" data-tile="image">
+          <span class="glyph c-yellow">▣</span>
+          <span class="label">Image</span>
+          <span class="hint">Cadrage et mise en page</span>
+        </button>
+        <button class="tile" data-tile="remote">
+          <span class="glyph c-green">⏻</span>
+          <span class="label">Télécommande</span>
+          <span class="hint">Allumer, luminosité</span>
+        </button>
+        <button class="tile" data-tile="clock">
+          <span class="glyph c-blue">◷</span>
+          <span class="label">Horloge</span>
+          <span class="hint">Synchroniser l'heure</span>
+        </button>
+        <button class="tile soon" data-tile="text">
+          <span class="glyph c-yellow">Aa</span>
+          <span class="label">Texte</span>
+          <span class="hint">Bientôt</span>
+        </button>
+        <button class="tile" data-tile="anim">
+          <span class="glyph c-red">▶</span>
+          <span class="label">Animation</span>
+          <span class="hint">GIF animés</span>
+        </button>
+      </div>
+
+      <div class="last-card" id="lastCard" hidden>
+        <div class="last-canvas-wrap"><canvas id="lastCanvas"></canvas></div>
+        <div class="last-info">
+          <div class="last-title">Dernier envoi</div>
+          <div class="muted" id="lastInfo"></div>
+          <button class="ghost" id="reopenLast">Reprendre ce montage</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ÉDITEUR -->
+    <section id="view-editor" class="view" hidden>
+      <div class="editor">
+        <div class="stage-col">
+          <div class="modebar">
+            <div class="seg" id="modeSeg">
+              <button data-mode="draw">Dessin</button>
+              <button data-mode="image">Image</button>
+              <button data-mode="gif">GIF</button>
+            </div>
+            <div class="stage-info" id="stageInfo"></div>
+          </div>
+          <div class="stage" id="stage">
+            <canvas id="ledCanvas"></canvas>
+            <div class="empty" id="emptyHint" hidden>Charge une image pour commencer</div>
+          </div>
+          <div class="stage-foot muted" id="stageFoot"></div>
+          <div class="playback" id="playback" hidden>
+            <button class="ghost small" id="playBtn" title="Lecture / pause">❚❚</button>
+            <input type="range" id="gifSeek" min="0" max="0" value="0">
+            <span class="mono muted" id="gifInfo"></span>
+          </div>
+        </div>
+
+        <aside class="inspector">
+          <div class="card">
+            <div class="card-title">Panneau</div>
+            <select id="sizeSel"></select>
+            <div class="badge" id="sizeBadge"></div>
+          </div>
+
+          <div class="card" id="drawTools">
+            <div class="card-title">Outils</div>
+            <div class="tools">
+              <button class="tool active" data-tool="pen">Crayon</button>
+              <button class="tool" data-tool="erase">Gomme</button>
+              <button class="tool" data-tool="fill">Pot</button>
+              <button class="tool" data-tool="pick">Pipette</button>
+            </div>
+            <div class="card-title sm">Couleur</div>
+            <div class="palette" id="palette"></div>
+            <div class="color-row">
+              <input type="color" id="colorPick" value="#ffffff">
+              <span class="mono" id="colorHex">#FFFFFF</span>
+            </div>
+            <button class="ghost full" id="clearDraw">Vider le dessin</button>
+          </div>
+
+          <div class="card" id="imageTools" hidden>
+            <div class="card-title">Image</div>
+            <button class="primary full" id="loadImg">Choisir une image</button>
+
+            <div class="card-title sm">Ajustement</div>
+            <div class="seg3" id="fitSeg">
+              <button data-fit="contain">Contenir</button>
+              <button data-fit="cover">Remplir</button>
+              <button data-fit="stretch">Étirer</button>
+            </div>
+
+            <div class="ctl">
+              <div class="ctl-head"><span>Zoom</span><span class="mono" id="zoomVal">100 %</span></div>
+              <input type="range" id="zoom" min="20" max="400" value="100">
+            </div>
+            <div class="ctl">
+              <div class="ctl-head"><span>Décalage horizontal</span><span class="mono" id="oxVal">0</span></div>
+              <input type="range" id="ox" min="-64" max="64" step="0.5" value="0">
+            </div>
+            <div class="ctl">
+              <div class="ctl-head"><span>Décalage vertical</span><span class="mono" id="oyVal">0</span></div>
+              <input type="range" id="oy" min="-16" max="16" step="0.5" value="0">
+            </div>
+
+            <div class="card-title sm">Rotation et miroir</div>
+            <div class="btn-row">
+              <button class="ghost" data-rot="-90" title="Rotation -90°">↺ 90°</button>
+              <button class="ghost" data-rot="90" title="Rotation +90°">↻ 90°</button>
+              <button class="ghost" id="flipH">Miroir H</button>
+              <button class="ghost" id="flipV">Miroir V</button>
+            </div>
+            <div class="card-title sm">Rendu LED</div>
+            <div class="seg3" id="filterSeg">
+              <button data-filter="smooth" title="Photos, dégradés">Lisse</button>
+              <button data-filter="sharp" title="Pixel art : contours nets">Net</button>
+            </div>
+            <label class="check"><input type="checkbox" id="snap"> Caler sur les pixels entiers</label>
+            <div class="ctl">
+              <div class="ctl-head"><span>Contraste des tons (gamma)</span><span class="mono" id="gammaVal">1.00</span></div>
+              <input type="range" id="gamma" min="50" max="250" value="100">
+            </div>
+
+            <button class="ghost full" id="resetImg">Réinitialiser la mise en page</button>
+          </div>
+        </aside>
+      </div>
+
+      <div class="actionbar">
+        <button class="ghost" id="savePng">Enregistrer en PNG</button>
+        <select id="memSlot" class="slot-sel" title="Où le panneau garde l'image">
+          <option value="0">Aperçu (non gardé)</option>
+          <option value="1">Mémoire : emplacement 1</option>
+          <option value="2">Mémoire : emplacement 2</option>
+          <option value="3">Mémoire : emplacement 3</option>
+          <option value="4">Mémoire : emplacement 4</option>
+          <option value="5">Mémoire : emplacement 5</option>
+          <option value="6">Mémoire : emplacement 6</option>
+          <option value="7">Mémoire : emplacement 7</option>
+          <option value="8">Mémoire : emplacement 8</option>
+          <option value="9">Mémoire : emplacement 9</option>
+        </select>
+        <button class="send" id="sendBtn">Envoyer au panneau</button>
+      </div>
+    </section>
+
+    <!-- TÉLÉCOMMANDE -->
+    <section id="view-remote" class="view" hidden>
+      <div class="remote">
+        <button class="power" id="powerBtn" title="Allumer / éteindre">
+          <span>⏻</span>
+        </button>
+        <div class="power-label" id="powerLabel">Panneau éteint</div>
+
+        <div class="bright card">
+          <div class="ctl-head"><span>Luminosité</span><span class="mono" id="brightVal">50 %</span></div>
+          <input type="range" id="bright" min="1" max="100" value="50">
+        </div>
+
+        <div class="btn-row center">
+          <button class="ghost" id="rClear">Vider l'écran</button>
+          <button class="ghost" id="rClock">Synchroniser l'horloge</button>
+          <button class="ghost" id="rInfo">Infos matériel</button>
+          <button class="ghost" id="rGatt">Diagnostic GATT</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <aside class="drawer" id="journal" hidden>
+    <div class="drawer-head">
+      <span>Journal</span>
+      <button class="ghost small" id="journalClose">Fermer</button>
+    </div>
+    <pre id="journalText"></pre>
+  </aside>
+
+  <div class="toast" id="toast"></div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
