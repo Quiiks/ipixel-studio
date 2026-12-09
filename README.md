@@ -1,37 +1,37 @@
 # iPixel Studio
 
-Petit logiciel pour piloter un panneau LED iPixel en Bluetooth depuis le PC.
-L'app du téléphone marche, mais elle est pas pratique pour faire du pixel art. Du coup j'ai fait celle-ci.
+A small desktop app to control an iPixel Bluetooth LED panel from your PC.
+The phone app works, but it's not very practical for pixel art, so I made this one.
 
-Testé sur un Funscreen ACT1033 (64 × 16).
+Tested on a Funscreen ACT1033 (64 × 16).
 
-## Ce que ça fait
+## What it does
 
-- Dessiner pixel par pixel (crayon, gomme, pot, pipette)
-- Mettre une image ou un GIF sur le panneau, et régler le cadrage (zoom, décalage, rotation, miroir)
-- Envoyer un GIF animé
-- Régler le rendu : mode « Net » pour le pixel art, gamma
-- Garder l'image dans la mémoire du panneau (emplacement 1 à 9), pour qu'elle reste après une coupure
-- Allumer / éteindre, luminosité, effacer l'écran, synchro de l'heure
-- Un journal pour voir ce qui se passe si ça bugge
+- Draw pixel by pixel (pencil, eraser, bucket, color picker)
+- Put an image or a GIF on the panel, and adjust the placement (zoom, offset, rotation, mirror)
+- Send an animated GIF
+- Adjust the rendering: "Sharp" mode for pixel art, gamma
+- Keep the image in the panel's memory (slot 1 to 9), so it stays after a power cut
+- Power on / off, brightness, clear the screen, clock sync
+- A built-in log to see what's going on when something breaks
 
-## Télécharger (le plus simple)
+## Download (easiest)
 
-Va dans l'onglet **Releases** du dépôt et télécharge le `.exe`. Double-clic, c'est tout.
-Pas besoin d'installer Python.
+Go to the **Releases** tab of the repo and download the `.exe`. Double-click it, that's it.
+You don't need to install Python.
 
-Windows peut afficher « Windows a protégé votre PC ». Clique sur « Informations complémentaires », puis « Exécuter quand même ». C'est normal, l'exe n'est pas signé.
+Windows may show "Windows protected your PC". Click "More info", then "Run anyway". This is normal, the exe is not signed.
 
-## Lancer depuis le code
+## Run from source
 
-Il faut Python 3.10 ou plus.
+You need Python 3.10 or newer.
 
 ```bash
 pip install -r requirements.txt
 python app/main.py
 ```
 
-## Refaire l'exe soi-même
+## Build the exe yourself
 
 ```bash
 pip install pyinstaller
@@ -41,34 +41,34 @@ pyinstaller --noconfirm --onefile --windowed --name iPixelStudio ^
   --collect-submodules winrt --collect-all PIL main.py
 ```
 
-L'exe sort dans `app/dist/`.
+The exe is created in `app/dist/`.
 
-## Les fichiers
+## Files
 
 ```
 app/
-  main.py      lance la fenêtre
-  api.py       le lien entre l'interface et le Bluetooth
-  ble.py       le protocole du panneau (connexion, commandes, envoi par blocs)
-  store.py     la sauvegarde de ton travail
-  web/         l'interface (HTML, CSS, JS)
+  main.py      starts the window
+  api.py       link between the interface and Bluetooth
+  ble.py       panel protocol (connection, commands, block sending)
+  store.py     saves your work
+  web/         the interface (HTML, CSS, JS)
 docs/
-  PROTOCOLE.md ce qu'on sait du protocole, et ce qui reste à tester
+  PROTOCOL.md  what we know about the protocol, and what still needs testing
 ```
 
-## Ce qui reste à faire
+## To do
 
-- Vérifier l'envoi des images fixes dans la mémoire du panneau
-- Pouvoir supprimer un emplacement
-- Choisir quel emplacement s'affiche au démarrage
-- Dithering et palette limitée pour améliorer les dégradés
+- Check that still images are kept in the panel's memory
+- Be able to delete a slot
+- Choose which slot shows at startup
+- Dithering and limited palette for better gradients
 
-Le détail du protocole est dans [docs/PROTOCOLE.md](docs/PROTOCOLE.md).
+The protocol details are in [docs/PROTOCOL.md](docs/PROTOCOL.md).
 
-## Crédits
+## Credits
 
-- Le format d'envoi des GIF vient de [pypixelcolor](https://github.com/lucagoc/pypixelcolor) (lucagoc)
-- Les tailles et modèles viennent de l'app officielle iPixel Color (analyse de l'APK)
+- The GIF sending format comes from [pypixelcolor](https://github.com/lucagoc/pypixelcolor) (lucagoc)
+- Sizes and models come from the official iPixel Color app (APK analysis)
 
-Projet non officiel, pas lié à la marque iPixel.
-Licence MIT, voir [LICENSE](LICENSE).
+Unofficial project, not affiliated with the iPixel brand.
+MIT license, see [LICENSE](LICENSE).
