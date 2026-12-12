@@ -27,5 +27,5 @@ if __name__ == "__main__":
         min_size=(1040, 700),
         background_color="#07070b",
     )
-    api.window = window
+    api._window = window
     webview.start(debug=False)

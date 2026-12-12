@@ -13,9 +13,9 @@ import store
 
 class Api:
     def __init__(self):
-        self.window = None
+        self._window = None
         self.journal = collections.deque(maxlen=500)
-        self.panel = ble.Panel(self._log)
+        self._panel = ble.Panel(self._log)
         self.name = None
 
     # journal (affiché dans la fenêtre)
@@ -41,7 +41,7 @@ class Api:
         return {
             "sizes": [list(s) for s in ble.SIZES],
             "state": store.load(),
-            "connected": self.panel.connected,
+            "connected": self._panel.connected,
             "name": self.name,
         }
 
@@ -56,7 +56,7 @@ class Api:
     def scan_connect(self):
         def go():
             self._log("Recherche du panneau lancée (8 s)")
-            res = self.panel.connect()
+            res = self._panel.connect()
             self.name = res["name"]
             self._log(f"Connecté : {res['name']}")
             return res
@@ -70,41 +70,41 @@ class Api:
 
     def disconnect(self):
         def go():
-            self.panel.disconnect()
+            self._panel.disconnect()
             self.name = None
             self._log("Panneau déconnecté.")
         return self._run("déconnexion", go)
 
     # boutons de la télécommande
     def _need(self):
-        if not self.panel.connected:
+        if not self._panel.connected:
             raise RuntimeError("Connecte d'abord le panneau.")
 
     def power(self, on):
         def go():
             self._need()
-            self.panel.power(bool(on))
+            self._panel.power(bool(on))
             self._log("Panneau allumé." if on else "Panneau éteint.")
         return self._run("commande power", go)
 
     def brightness(self, level):
         def go():
             self._need()
-            self.panel.brightness(level)
+            self._panel.brightness(level)
             self._log(f"Luminosité : {int(level)} %")
         return self._run("luminosité", go)
 
     def clear(self):
         def go():
             self._need()
-            self.panel.clear()
+            self._panel.clear()
             self._log("Écran du panneau vidé.")
         return self._run("vidage", go)
 
     def sync_clock(self):
         def go():
             self._need()
-            replies = self.panel.sync_clock()
+            replies = self._panel.sync_clock()
             for r in replies:
                 self._log(f"Réponse horloge : {r.hex(' ')}")
             return [r.hex(" ") for r in replies]
@@ -113,7 +113,7 @@ class Api:
     def hw_info(self):
         def go():
             self._need()
-            replies = self.panel.hw_info()
+            replies = self._panel.hw_info()
             for r in replies:
                 self._log(f"Réponse infos : {r.hex(' ')}")
             return [r.hex(" ") for r in replies]
@@ -122,7 +122,7 @@ class Api:
     def gatt(self):
         def go():
             self._need()
-            lines = self.panel.gatt_report()
+            lines = self._panel.gatt_report()
             for line in lines:
                 self._log(line)
             return lines
@@ -137,7 +137,7 @@ class Api:
             if len(rgb) != w * h * 3:
                 raise RuntimeError(f"Taille de l'image incohérente : {len(rgb)} octets pour {w}×{h}.")
             self._log(f"Envoi {w}×{h} ({len(rgb)} octets RGB), emplacement {slot or 'aperçu'}")
-            lines = self.panel.send_rgb(rgb, slot)
+            lines = self._panel.send_rgb(rgb, slot)
             for line in lines:
                 self._log(line)
             return lines
@@ -160,7 +160,7 @@ class Api:
                            duration=[int(d) for d in durations], loop=0, disposal=2)
             gif = buf.getvalue()
             self._log(f"Animation : {n} image(s) {w}×{h}, GIF de {len(gif)} octets")
-            lines = self.panel.send_gif(gif, slot)
+            lines = self._panel.send_gif(gif, slot)
             for line in lines:
                 self._log(line)
             return lines
@@ -169,7 +169,7 @@ class Api:
     def save_png(self, b64):
         """Ouvre la fenêtre 'enregistrer sous' et écrit le PNG."""
         try:
-            path = self.window.create_file_dialog(
+            path = self._window.create_file_dialog(
                 webview.SAVE_DIALOG, save_filename="dessin.png",
                 file_types=("Image PNG (*.png)",))
             if not path:
