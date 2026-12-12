@@ -39,7 +39,7 @@ python app/main.py
 ```bash
 pip install pyinstaller
 cd app
-pyinstaller --noconfirm --onefile --windowed --name iPixelStudio ^
+pyinstaller --noconfirm --onefile --windowed --name iPixelStudio --icon icon.ico ^
   --add-data "web;web" --collect-all webview --collect-all bleak ^
   --collect-submodules winrt --collect-all PIL main.py
 ```
@@ -55,6 +55,7 @@ app/
   ble.py       panel protocol (connection, commands, block sending)
   store.py     saves your work
   shortcut.py  adds the app to the Start menu
+  icon.ico     the app icon
   web/         the interface (HTML, CSS, JS)
 docs/
   PROTOCOL.md  what we know about the protocol, and what still needs testing
