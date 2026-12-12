@@ -55,6 +55,7 @@ class Api:
     # connexion
     def scan_connect(self):
         def go():
+            self._log("Recherche du panneau lancée (8 s)")
             res = self.panel.connect()
             self.name = res["name"]
             self._log(f"Connecté : {res['name']}")

@@ -115,6 +115,7 @@ class Panel:
 
     async def _scan(self):
         found = await BleakScanner.discover(timeout=8.0, return_adv=True)
+        self.log(f"Bluetooth : {len(found)} appareil(s) vu(s)")
         leds = [(dev, adv) for dev, adv in found.values()
                 if (adv.local_name or dev.name or "").startswith("LED_BLE")]
         leds.sort(key=lambda p: p[1].rssi, reverse=True)
@@ -188,7 +189,10 @@ class Panel:
     # fonctions appelées par api.py
     def connect(self):
         """Cherche le panneau, se connecte, et renvoie un dict pour l'interface."""
-        leds = self.call(self._scan(), timeout=30)
+        try:
+            leds = self.call(self._scan(), timeout=30)
+        except TimeoutError:
+            raise RuntimeError("Le Bluetooth ne répond pas après 30 s (voir Journal)") from None
         if not leds:
             raise RuntimeError("Aucun panneau LED_BLE trouvé. Vérifie qu'il est allumé "
                                "et que l'appli du téléphone est fermée.")
@@ -196,7 +200,12 @@ class Panel:
         info = adv_info(adv)
         self.log(f"Publicité : {info['raw']}")
         self.log(f"Lu : {info['desc']}")
-        name = self.call(self._connect(dev), timeout=30)
+        self.log(f"Connexion à {dev.name or dev.address}…")
+        try:
+            name = self.call(self._connect(dev), timeout=30)
+        except TimeoutError:
+            raise RuntimeError("La connexion ne répond pas après 30 s (voir Journal)") from None
+        self.log("Connexion établie")
         return {"name": name, "size": info["size"], "desc": info["desc"], "raw": info["raw"]}
 
     def disconnect(self):
