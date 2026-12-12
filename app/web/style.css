@@ -243,3 +243,12 @@ input[type="range"]::-webkit-slider-thumb {
 .toast.err { border-color: rgba(255,77,109,.6); }
 
 body.busy, body.busy button { cursor: progress; }
+/* rond de chargement, et plus de clics sur la page tant que ça travaille */
+body.busy main { pointer-events: none; }
+body.busy::after {
+  content: ''; position: fixed; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px;
+  border-radius: 50%; border: 5px solid rgba(255, 255, 255, 0.18); border-top-color: var(--blue);
+  box-shadow: 0 0 0 14px rgba(10, 11, 18, 0.75), inset 0 0 0 14px rgba(10, 11, 18, 0.75);
+  animation: spin .8s linear infinite; z-index: 40; pointer-events: none;
+}
+@keyframes spin { to { transform: rotate(360deg); } }

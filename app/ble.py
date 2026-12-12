@@ -224,6 +224,20 @@ class Panel:
         now = datetime.datetime.now()
         return self.call(self._query(bytes([8, 0, 1, 0x80, now.hour, now.minute, now.second, 0])))
 
+    def show_clock(self, style, format_24, show_date):
+        """Met le panneau à l'heure puis affiche l'horloge dans le style choisi (1 à 8)."""
+        style = int(style)
+        if not 1 <= style <= 8:
+            raise ValueError("Style d'horloge inconnu")
+        self.sync_clock()
+        now = datetime.datetime.now()
+        frame = bytes([11, 0, 6, 1, style, 1 if format_24 else 0, 1 if show_date else 0,
+                       now.year % 100, now.month, now.day, now.isoweekday()])
+        replies = self.call(self._query(frame))
+        if any(r == bytes([5, 0, 6, 1, 0]) for r in replies):
+            raise RuntimeError("Le panneau a refusé ce style d'horloge")
+        return replies
+
     def hw_info(self):
         return self.call(self._query(bytes([4, 0, 5, 0x80])))
 

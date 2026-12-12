@@ -52,7 +52,7 @@
         <button class="tile" data-tile="clock">
           <span class="glyph c-blue">◷</span>
           <span class="label">Horloge</span>
-          <span class="hint">Synchroniser l'heure</span>
+          <span class="hint">Choisir le style</span>
         </button>
         <button class="tile soon" data-tile="text">
           <span class="glyph c-yellow">Aa</span>
@@ -207,6 +207,36 @@
           <button class="ghost" id="rClock">Synchroniser l'horloge</button>
           <button class="ghost" id="rInfo">Infos matériel</button>
           <button class="ghost" id="rGatt">Diagnostic GATT</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- HORLOGE -->
+    <section id="view-clock" class="view" hidden>
+      <div class="remote">
+        <div class="muted">Clique sur un style : il s'affiche tout de suite sur le panneau.</div>
+        <div class="btn-row center" id="clockStyles">
+          <button class="ghost" data-style="1">Luigi</button>
+          <button class="ghost" data-style="2">Sablier</button>
+          <button class="ghost" data-style="3">Grenouille</button>
+          <button class="ghost" data-style="4">Cloche</button>
+          <button class="ghost" data-style="5">T-Rex</button>
+          <button class="ghost" data-style="6">Tetris</button>
+          <button class="ghost" data-style="7">Arc-en-ciel</button>
+          <button class="ghost" data-style="8">Clock</button>
+        </div>
+        <div class="btn-row center">
+          <button class="ghost on" id="clock24">Format 24 h</button>
+        </div>
+
+        <div class="bright card">
+          <div class="ctl-head"><span>Juste l'heure ou la date</span><input type="color" id="myClockColor" value="#3da5ff" title="Couleur"></div>
+          <div class="btn-row center">
+            <button class="ghost" id="myClockStart">Heure</button>
+            <button class="ghost" id="myDateStart">Date</button>
+            <button class="ghost" id="myClockStop">Arrêter</button>
+          </div>
+          <div class="muted">L'app doit rester ouverte et connectée pour que l'affichage se mette à jour.</div>
         </div>
       </div>
     </section>

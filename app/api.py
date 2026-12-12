@@ -110,6 +110,14 @@ class Api:
             return [r.hex(" ") for r in replies]
         return self._run("synchro de l'horloge", go)
 
+    def show_clock(self, style, format_24, show_date):
+        def go():
+            self._need()
+            for r in self._panel.show_clock(style, bool(format_24), bool(show_date)):
+                self._log(f"Réponse style d'horloge : {r.hex(' ')}")
+            self._log(f"Horloge affichée (code {int(style)})")
+        return self._run("affichage de l'horloge", go)
+
     def hw_info(self):
         def go():
             self._need()

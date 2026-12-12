@@ -406,6 +406,7 @@
   fileInput.type = 'file';
   fileInput.accept = 'image/png,image/jpeg,image/bmp';
   readFile(fileInput, async (src) => {
+    busy(true);
     try {
       await loadImageFromSrc(src);
       S.tf = defaultTf();
@@ -415,13 +416,14 @@
       toast('Image chargée. Ajuste-la sur le panneau, puis envoie.', 'ok');
     } catch (e) {
       toast('Image illisible.', 'err');
-    }
+    } finally { busy(false); }
   });
 
   const gifInput = document.createElement('input');
   gifInput.type = 'file';
   gifInput.accept = 'image/gif';
   readFile(gifInput, async (src) => {
+    busy(true);
     try {
       await loadGifFromSrc(src);
       S.tf = defaultTf();
@@ -431,7 +433,7 @@
       toast(`GIF chargé : ${S.gif.frames.length} image(s). Ajuste-le, puis envoie.`, 'ok');
     } catch (e) {
       toast('GIF illisible : ' + e.message, 'err');
-    }
+    } finally { busy(false); }
   });
 
   // ----- modes et vues -----
@@ -453,11 +455,11 @@
   }
 
   function showView(name) {
-    ['home', 'editor', 'remote'].forEach((v) => { $('view-' + v).hidden = v !== name; });
+    ['home', 'editor', 'remote', 'clock'].forEach((v) => { $('view-' + v).hidden = v !== name; });
     const crumbSep = $('crumbSep'), crumbCur = $('crumbCurrent');
     crumbSep.hidden = name === 'home';
     crumbCur.hidden = name === 'home';
-    crumbCur.textContent = name === 'editor' ? MODE_LABEL[S.mode] : 'Télécommande';
+    crumbCur.textContent = name === 'editor' ? MODE_LABEL[S.mode] : name === 'clock' ? 'Horloge' : 'Télécommande';
     if (name === 'editor') requestAnimationFrame(render);
     if (name === 'home') renderLast();
   }
@@ -494,7 +496,7 @@
     $('homeHint').textContent = on
       ? 'Panneau connecté. Dessine, place une image ou un GIF, puis envoie.'
       : 'Connecte ton panneau, puis dessine, place une image ou un GIF.';
-    document.querySelectorAll('#view-remote button').forEach((b) => {
+    document.querySelectorAll('#view-remote button, #view-clock button').forEach((b) => {
       if (b.id !== 'powerBtn') b.disabled = !on;
     });
     $('powerBtn').disabled = !on;
@@ -503,6 +505,7 @@
 
   async function connect() {
     if (S.connected) {
+      stopMyClock();
       busy(true);
       try {
         await api().disconnect();
@@ -535,6 +538,7 @@
   async function send() {
     if (!S.connected) { toast('Connecte d\'abord le panneau.', 'err'); return; }
     if (isPic() && !hasSource()) { toast(S.mode === 'gif' ? 'Charge un GIF d\'abord.' : 'Charge une image d\'abord.', 'err'); return; }
+    stopMyClock();
     busy(true);
     let sendLines = [];
     try {
@@ -581,7 +585,10 @@
   async function togglePower() {
     if (!S.connected) return;
     const target = !S.power;
-    const r = await api().power(target);
+    if (!target) stopMyClock();
+    let r;
+    busy(true);
+    try { r = await api().power(target); } finally { busy(false); }
     if (!r.ok) { toast('Échec : ' + r.error, 'err'); return; }
     S.power = target;
     $('powerBtn').classList.toggle('on', target);
@@ -589,8 +596,89 @@
     refreshLog();
   }
 
+  // ----- heure ou date dessinée par l'app, renvoyée quand le texte change -----
+  const DIGITS = {
+    0: '01110 10001 10011 10101 11001 10001 01110', 1: '00100 01100 00100 00100 00100 00100 01110',
+    2: '01110 10001 00001 00010 00100 01000 11111', 3: '11110 00001 00001 01110 00001 00001 11110',
+    4: '00010 00110 01010 10010 11111 00010 00010', 5: '11111 10000 11110 00001 00001 10001 01110',
+    6: '00110 01000 10000 11110 10001 10001 01110', 7: '11111 00001 00010 00100 01000 01000 01000',
+    8: '01110 10001 10001 01110 10001 10001 01110', 9: '01110 10001 10001 01111 00001 00010 01100',
+    ':': '0 0 1 0 1 0 0',
+    '/': '00001 00001 00010 00100 01000 10000 10000',
+  };
+  let myClockTimer = null, myClockShown = '', myClockSending = false, myClockMode = 'time';
+
+  function clockText() {
+    const d = new Date();
+    if (myClockMode === 'date') return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0');
+    let h = d.getHours();
+    if (!$('clock24').classList.contains('on')) h = h % 12 || 12;
+    return String(h).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+
+  function clockFrame(text, rgb, W, H) {
+    const glyphs = [...text].map((c) => DIGITS[c].split(' '));
+    const width = glyphs.reduce((a, g) => a + g[0].length + 1, -1);
+    const k = Math.max(1, Math.floor(Math.min(W / width, H / 7)));
+    const px = new Uint8Array(W * H * 3);
+    let x0 = Math.floor((W - width * k) / 2);
+    const y0 = Math.floor((H - 7 * k) / 2);
+    for (const g of glyphs) {
+      g.forEach((row, y) => [...row].forEach((bit, x) => {
+        if (bit !== '1') return;
+        for (let dy = 0; dy < k; dy++) for (let dx = 0; dx < k; dx++) {
+          const X = x0 + x * k + dx, Y = y0 + y * k + dy;
+          if (X >= 0 && Y >= 0 && X < W && Y < H) px.set(rgb, (Y * W + X) * 3);
+        }
+      }));
+      x0 += (g[0].length + 1) * k;
+    }
+    return px;
+  }
+
+  async function sendMyClock() {
+    if (myClockSending) return false;
+    myClockSending = true;
+    try {
+      const text = clockText(), color = $('myClockColor').value;
+      const frame = clockFrame(text, hexToRgb(color), S.W, S.H);
+      // emplacement 0 : affiché mais pas écrit dans la mémoire du panneau
+      const r = await api().send_animation(toB64(frame), [1000], S.W, S.H, 0);
+      if (!r.ok) { stopMyClock(); toast('Échec : ' + r.error, 'err'); return false; }
+      myClockShown = text + color;
+      return true;
+    } finally { myClockSending = false; refreshLog(); }
+  }
+
+  function stopMyClock() {
+    clearInterval(myClockTimer);
+    myClockTimer = null;
+    $('myClockStart').classList.remove('on');
+    $('myDateStart').classList.remove('on');
+  }
+
+  async function startMyClock(mode) {
+    if (!S.connected) { toast('Connecte d\'abord le panneau.', 'err'); return; }
+    if (S.W < 25) { toast('Panneau trop étroit pour afficher l\'heure.', 'err'); return; }
+    stopMyClock();
+    myClockMode = mode;
+    document.querySelectorAll('#clockStyles button').forEach((o) => o.classList.remove('on'));
+    busy(true);
+    let ok;
+    try { ok = await sendMyClock(); } finally { busy(false); }
+    if (!ok) return;
+    $(mode === 'date' ? 'myDateStart' : 'myClockStart').classList.add('on');
+    myClockTimer = setInterval(() => {
+      if (!S.connected) stopMyClock();
+      else if (clockText() + $('myClockColor').value !== myClockShown) sendMyClock();
+    }, 1000);
+    toast(mode === 'date' ? 'Date affichée.' : 'Heure affichée.', 'ok');
+  }
+
   async function runRemote(fn, okMsg) {
-    const r = await fn();
+    let r;
+    busy(true);
+    try { r = await fn(); } finally { busy(false); }
     if (!r.ok) toast('Échec : ' + r.error, 'err');
     else toast(typeof okMsg === 'function' ? okMsg(r) : okMsg, 'ok');
     refreshLog();
@@ -703,9 +791,26 @@
       else if (k === 'image') { openEditor('image'); if (!S.img) fileInput.click(); }
       else if (k === 'anim') { openEditor('gif'); if (!S.gif) gifInput.click(); }
       else if (k === 'remote') showView('remote');
-      else if (k === 'clock') runRemote(() => api().sync_clock(), 'Horloge synchronisée.');
+      else if (k === 'clock') { showView('clock'); if (!S.connected) toast('Connecte d\'abord le panneau.', 'err'); }
       else toast('Bientôt disponible.');
     }));
+
+    // data-style est le code envoyé au panneau (1 à 8), toujours sans date : la date est dessinée par l'app
+    let clockBtn = null;
+    const sendClock = () => runRemote(
+      () => api().show_clock(Number(clockBtn.dataset.style), $('clock24').classList.contains('on'), false),
+      `Horloge affichée (${clockBtn.textContent}).`);
+    document.querySelectorAll('#clockStyles button').forEach((b) => b.addEventListener('click', () => {
+      stopMyClock();
+      clockBtn = b;
+      document.querySelectorAll('#clockStyles button').forEach((o) => o.classList.toggle('on', o === b));
+      sendClock();
+    }));
+    $('clock24').addEventListener('click', () => {
+      $('clock24').classList.toggle('on');
+      // « Mon horloge » reprend le format 12/24 h toute seule, à la seconde suivante
+      if (clockBtn && !myClockTimer) sendClock();
+    });
     $('reopenLast').addEventListener('click', () => openEditor(S.mode));
 
     document.querySelectorAll('#modeSeg button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
@@ -759,7 +864,11 @@
       clearTimeout(brightTimer);
       brightTimer = setTimeout(() => { if (S.connected) api().brightness(Number(e.target.value)); }, 350);
     });
+    $('myClockStart').addEventListener('click', () => startMyClock('time'));
+    $('myDateStart').addEventListener('click', () => startMyClock('date'));
+    $('myClockStop').addEventListener('click', () => { stopMyClock(); toast('Affichage arrêté.'); });
     $('rClear').addEventListener('click', () => {
+      stopMyClock();
       if (confirm('Vider l\'écran du panneau ?')) runRemote(() => api().clear(), 'Écran vidé.');
     });
     $('rClock').addEventListener('click', () => runRemote(() => api().sync_clock(), 'Horloge synchronisée.'));

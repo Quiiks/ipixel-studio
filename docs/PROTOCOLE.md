@@ -18,6 +18,7 @@ Ce document résume ce qui est vérifié, ce qui vient d'une source externe, et 
 - Luminosité : `05 00 04 80 <0..100>`
 - Effacer l'écran : `04 00 03 80`
 - Synchro horloge : `08 00 01 80 <h> <m> <s> 00`
+- Afficher l'horloge : `0b 00 06 01 <style 1..8> <24 h 0|1> <date 0|1> <année sur 2 chiffres> <mois> <jour> <jour de semaine 1=lundi>` (format de pypixelcolor). Sur ACT1033, codes 0 à 8 acceptés (`05 00 06 01 01`), style 9 refusé (`05 00 06 01 00`). Le code 0 n'a pas d'affichage à lui sur ce panneau, l'app propose les codes 1 à 8. Avec la date activée, le panneau l'affiche un instant puis revient à l'horloge : l'app envoie toujours sans date et dessine la date elle-même. Noms des styles 1 à 8 sur ACT1033 : Luigi, sablier, grenouille, cloche, T-Rex, Tetris, arc-en-ciel, clock.
 
 ## Envoi GIF / image (vérifié sur ACT1033)
 
