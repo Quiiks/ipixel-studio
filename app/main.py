@@ -1,9 +1,11 @@
 """Lance la fenêtre de l'app."""
 import os
 import sys
+import threading
 
 import webview
 
+import shortcut
 from api import Api
 
 
@@ -14,6 +16,7 @@ def resource(*parts):
 
 
 if __name__ == "__main__":
+    threading.Thread(target=shortcut.ensure, daemon=True).start()
     api = Api()
     window = webview.create_window(
         "iPixel Studio",

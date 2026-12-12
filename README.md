@@ -20,6 +20,9 @@ Tested on a Funscreen ACT1033 (64 × 16).
 Go to the **Releases** tab of the repo and download the `.exe`. Double-click it, that's it.
 You don't need to install Python.
 
+The first time you open it, the app adds itself to the Start menu, so you can find it by searching "iPixel Studio".
+Put the `.exe` where you want to keep it first. If you move it later, open it once from its new place to update the shortcut.
+
 Windows may show "Windows protected your PC". Click "More info", then "Run anyway". This is normal, the exe is not signed.
 
 ## Run from source
@@ -51,6 +54,7 @@ app/
   api.py       link between the interface and Bluetooth
   ble.py       panel protocol (connection, commands, block sending)
   store.py     saves your work
+  shortcut.py  adds the app to the Start menu
   web/         the interface (HTML, CSS, JS)
 docs/
   PROTOCOL.md  what we know about the protocol, and what still needs testing
