@@ -52,12 +52,12 @@
     });
   }
 
-  function toast(msg, kind = 'info') {
+  function toast(msg, kind = 'info', ms = kind === 'err' ? 6000 : 3600) {
     const t = $('toast');
     t.textContent = msg;
     t.className = 'toast show' + (kind === 'ok' ? ' ok' : kind === 'err' ? ' err' : '');
     clearTimeout(t._h);
-    t._h = setTimeout(() => t.classList.remove('show'), 3600);
+    t._h = setTimeout(() => t.classList.remove('show'), ms);
   }
 
   function busy(on) {
@@ -512,7 +512,7 @@
       return;
     }
     busy(true);
-    toast('Recherche du panneau (8 s)…');
+    toast('Recherche du panneau (8 s)…', 'info', 15000);
     try {
       const r = await api().scan_connect();
       if (!r.ok) { toast('Échec : ' + r.error, 'err'); return; }
